@@ -16,8 +16,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 #hud{position:absolute;left:10px;top:10px;right:10px;font-weight:600;pointer-events:none;text-shadow:0 0 6px var(--vp)}
 #vb{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
 #side{display:flex;flex-direction:column;min-height:0;background:var(--pan);border-top:1px solid var(--line)}
-#tabs{display:flex;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;border:0;border-radius:0;padding:10px 4px;background:none;font-weight:600;color:var(--mut)}
+#tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+#tabs button{flex:1 0 auto;white-space:nowrap;border:0;border-radius:0;padding:10px 12px;background:none;font-weight:600;color:var(--mut)}
 #tabs button.on{color:var(--ink);box-shadow:inset 0 -3px var(--acc);background:none}
 .sec{display:none;overflow:auto;padding:12px;flex:1}.sec.on{display:block}
 button{font:inherit;border:1px solid var(--line);background:var(--pan);color:var(--ink);padding:6px 10px;border-radius:6px;cursor:pointer}
@@ -32,6 +32,8 @@ h3{margin:14px 0 6px;font-size:14px}h3:first-child{margin-top:0}
 .sw{aspect-ratio:1;border-radius:50%;padding:0;border:2px solid var(--line)}
 .sw.on{outline:3px solid var(--acc);outline-offset:1px}
 .num{width:58px}
+[hidden]{display:none!important}
+a.lnk{display:inline-block;border:1px solid var(--line);background:var(--pan);color:var(--ink);padding:6px 10px;border-radius:6px;text-decoration:none}
 .spools{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
 .sp{border:1px solid var(--line);border-radius:8px;padding:6px 2px;text-align:center;font-size:12px}
 .sp i{display:block;width:42px;height:42px;margin:0 auto 4px;border-radius:50%;background:radial-gradient(circle,var(--pan) 0 14%,#2b2b2b 14% 22%,var(--c) 22% 100%)}
@@ -49,9 +51,9 @@ textarea{width:100%;height:70px;font-size:11px}
 </style></head><body>
 <div id="app">
 <div id="vp"><canvas id="cv"></canvas><div id="hud"></div>
-<div id="vb"><button data-v="model" class="on">Model</button><button data-v="paths">Yollar</button><button data-v="anim">Baskı</button><button data-v="gallery">Galeri</button><button id="shb" class="on">Makine</button><button id="snb" class="on">Ses</button></div></div>
+<div id="vb"><button data-v="model" class="on">Model</button><button data-v="paths">Yollar</button><button data-v="anim">Baskı</button><button data-v="gallery">Galeri</button><button id="shb" class="on">Makine</button><button id="snb" class="on">Ses</button><button id="gprev" hidden>‹</button><button id="gnext" hidden>›</button></div></div>
 <div id="side">
-<nav id="tabs"><button data-t="paint" class="on">Boya</button><button data-t="fil">Filament</button><button data-t="sl">Dilimle</button><button data-t="pr">Yazdır</button><button data-t="gal">Galeri</button></nav>
+<nav id="tabs"><button data-t="paint" class="on">Boya</button><button data-t="fil">Filament</button><button data-t="sl">Dilimle</button><button data-t="pr">Yazdır</button><button data-t="gal">Galeri</button><button data-t="tv">Model bul</button></nav>
 
 <section class="sec on" id="t-paint">
 <h3>Model</h3>
@@ -108,6 +110,32 @@ textarea{width:100%;height:70px;font-size:11px}
 <div class="row"><button id="gopen" class="on">3D galeride gez</button><span class="mut" id="gcount"></span></div>
 <p class="mut" id="gnote">Tamamlanan baskıları Yazdır sekmesinden kaydedin. Kayıtlar bu tarayıcıda saklanır.</p>
 <div id="glist"></div>
+</section>
+
+<section class="sec" id="t-tv">
+<h3>1 · Model bul</h3>
+<div class="row"><input id="mbq" placeholder="Ne basmak istiyorsunuz? (ör. vase, benchy)" style="flex:1;min-width:140px"></div>
+<div class="row" id="mbsites"></div>
+<p class="mut">Siteler yeni sekmede açılır. Modeli STL olarak indirin.</p>
+<h3>2 · Dosyayı yazıcıya ver</h3>
+<div class="row"><input type="file" id="mbfile" accept=".stl,.obj"></div>
+<div class="row"><label><input type="checkbox" id="auto" checked> Seçince direkt yazıcıya gönder</label></div>
+<p class="mut">Dosyayı ekrana sürükleyip bırakmanız da yeterli (bilgisayarda).</p>
+<div class="row"><input id="mbur" placeholder="veya doğrudan STL bağlantısı (GitHub vb.)" style="flex:1;min-width:140px"><button id="mbu">Getir</button></div>
+<div class="mut tvm"></div>
+<details style="margin-top:14px"><summary><b>Thingiverse API (token ile, gelişmiş)</b></summary>
+<p class="mut">Model arayın, dosyayı seçin: indirilen model sahnede açılır, dilimlenir ve doğrudan yazıcıya gönderilir.</p>
+<div class="row"><input id="tvtok" type="password" placeholder="Thingiverse App Token" autocomplete="off" style="flex:1;min-width:140px"><button id="tvsave">Kaydet</button></div>
+<p class="mut">Token: thingiverse.com/apps/create adresinde uygulama oluşturup "App Token" değerini alın. Yalnızca bu tarayıcıda saklanır.</p>
+<div class="row"><input id="tvq" placeholder="Ara (ör. vase, benchy)" style="flex:1;min-width:120px"><button id="tvgo">Ara</button><button id="tvpop">Popüler</button></div>
+<div class="row"><input id="tvid" placeholder="Thing bağlantısı veya numarası" style="flex:1;min-width:120px"><button id="tvget">Getir</button></div>
+<div id="tvmsg" class="mut tvm"></div>
+<div id="tvfiles"></div>
+<div id="tvres"></div>
+<details style="margin-top:10px"><summary class="mut">Gelişmiş</summary>
+<p class="mut">İndirme tarayıcı güvenliği (CORS) nedeniyle engellenirse bir CORS proxy öneki girin (ör. https://proxy.example/?url=). Boş bırakılırsa doğrudan istek yapılır.</p>
+<input id="tvpx" placeholder="CORS proxy öneki (isteğe bağlı)" style="width:100%"></details>
+</details>
 </section>
 </div></div>
 
@@ -305,7 +333,7 @@ function load(p,rgb){
  geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*9),3));geo.computeVertexNormals();
  mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}));bedG.add(mesh);adj=null;
  changed();setView('model')}
-function sample(){const g=new THREE.TorusKnotGeometry(30,9,140,20,2,3).toNonIndexed();load(g.attributes.position.array.slice());
+function sample(){curName='Örnek model';const g=new THREE.TorusKnotGeometry(30,9,140,20,2,3).toNonIndexed();load(g.attributes.position.array.slice());
  for(let i=0;i<n;i++){const f=cen[i*3+2]/H;tc[i]=f<.25?2:f<.5?6:f<.75?4:3}changed()}
 function refreshMesh(slot){const a=geo.attributes.color.array;for(let i=0;i<n;i++){const c=slot&&sl?PAL[slotPal[slotOf[tc[i]]]].c:PAL[tc[i]].c;for(let k=0;k<3;k++){a[i*9+k*3]=c[0]/255;a[i*9+k*3+1]=c[1]/255;a[i*9+k*3+2]=c[2]/255}}geo.attributes.color.needsUpdate=true}
 function paint(i,c){tc[i]=c;const r=PAL[c].c;for(let k=0;k<3;k++){geo.attributes.color.array[i*9+k*3]=r[0]/255;geo.attributes.color.array[i*9+k*3+1]=r[1]/255;geo.attributes.color.array[i*9+k*3+2]=r[2]/255}}
@@ -334,16 +362,17 @@ function renderSpools(act){let h='';for(let s=0;s<N;s++){const q=slotPal[s];cons
 // Kesit parçalarını uç uca bağlayıp kapalı konturlar halinde, en yakın konturdan başlayarak sıralar
 function chain(segs,hp){const key=(x,y)=>Math.round(x*500)+'_'+Math.round(y*500),mp=new Map();
  segs.forEach((s,i)=>{for(const e of[0,1]){const k=key(s[e*2],s[e*2+1]);if(!mp.has(k))mp.set(k,[]);mp.get(k).push(i)}});
- const used=new Uint8Array(segs.length),out=[];let left=segs.length,cx=hp[0],cy=hp[1];
+ const used=new Uint8Array(segs.length),out=[];let left=segs.length,ptr=0,cx=hp[0],cy=hp[1];
  while(left){let i=-1,bd=1e18,f=0;
-  for(let j=0;j<segs.length;j++)if(!used[j]){const s=segs[j],d0=(s[0]-cx)**2+(s[1]-cy)**2,d1=(s[2]-cx)**2+(s[3]-cy)**2;if(d0<bd){bd=d0;i=j;f=0}if(d1<bd){bd=d1;i=j;f=1}}
+  if(segs.length>400){while(used[ptr])ptr++;i=ptr}else for(let j=0;j<segs.length;j++)if(!used[j]){const s=segs[j],d0=(s[0]-cx)**2+(s[1]-cy)**2,d1=(s[2]-cx)**2+(s[3]-cy)**2;if(d0<bd){bd=d0;i=j;f=0}if(d1<bd){bd=d1;i=j;f=1}}
   while(i>=0){used[i]=1;left--;const s=segs[i],o=f?[s[2],s[3],s[0],s[1]]:[s[0],s[1],s[2],s[3]];out.push(o);cx=o[2];cy=o[3];
    const k=key(cx,cy);i=-1;for(const j of mp.get(k)||[])if(!used[j]){i=j;f=key(segs[j][0],segs[j][1])===k?0:1;break}}}
  return out}
 function doSlice(){
  const lh=+$('#lh').value,L=Math.ceil(H/lh);assignSlots();const PP=[],SS=[],LE=[],chg=[],len=new Array(N).fill(0);let last=-1,hp=PARK.slice();
+ const bk=Array.from({length:L},()=>[]);for(let i=0;i<n;i++){const a=Math.max(0,Math.ceil(zmn[i]/lh-.5)),b=Math.min(L-1,Math.floor(zmx[i]/lh-.5));for(let k=a;k<=b;k++)bk[k].push(i)}
  for(let k=0;k<L;k++){const z=(k+.5)*lh,g=new Map();let cx=0,cy=0,m=0;const all=[];
-  for(let i=0;i<n;i++){if(zmn[i]>z||zmx[i]<z)continue;const o=i*9,pt=[];
+  for(const i of bk[k]){const o=i*9,pt=[];
    for(let e=0;e<3;e++){const a=o+e*3,b=o+(e+1)%3*3,za=pos[a+2]-z,zb=pos[b+2]-z;if((za<0)!==(zb<0)){const t=za/(za-zb);pt.push(pos[a]+(pos[b]-pos[a])*t,pos[a+1]+(pos[b+1]-pos[a+1])*t)}}
    if(pt.length===4){const s=slotOf[tc[i]],sg=[pt[0],pt[1],pt[2],pt[3],s,0];cx+=pt[0];cy+=pt[1];m++;all.push(sg)}}
   if(m){cx/=m;cy/=m}
@@ -457,7 +486,7 @@ function changeStep(dt){const h=an.ch,c=h.c;h.u+=dt/h.dur;const u=Math.min(1,h.u
  if(h.ph!==ph){if(h.ph&&/geri|yüklen/.test(ph))click();h.ph=ph}
  hud(`Renk değişimi ${an.ci}/${sl.chg.length}: T${c.f+1} → T${c.t+1} (${PAL[slotPal[c.t]].n}) · ${ph}`);
  if(h.u>=1){an.st='print';strand=0;thx=h.tx;thy=h.ty;bzT=h.z;an.seg=an.i;an.u=0;renderSpools(c.t)}}
-function finish(){an.st='done';an.play=false;$('#play').textContent='Başlat';thT=PARK.slice();bzT=REST;setView('done');beep([784,988,1175,1568],.2,'sine',.2,.16);
+function finish(){an.st='done';an.play=false;$('#play').textContent='Başlat';thT=PARK.slice();bzT=REST;setView('done');$('#pname').value=curName;beep([784,988,1175,1568],.2,'sine',.2,.16);
  hud(`Baskı tamamlandı · ${fmt(sl.time)} · ${sl.chg.length} renk değişimi · atık ${sl.waste.toFixed(1)} g`)}
 function animReset(){an.i=0;an.ci=0;an.l=0;an.seg=-1;an.u=0;an.st='idle';an.ch=null;an.play=false;strand=0;$('#play').textContent='Başlat';
  if(sl){sl.lines.geometry.setDrawRange(0,0);sl.pts.geometry.setDrawRange(0,0)}clearBlobs();thT=PARK.slice();bzT=REST}
@@ -488,20 +517,25 @@ function updateMachine(dt){const busy=an.st==='heat'||an.st==='print'||an.st==='
  slotObj.forEach((o,s)=>{const on=o.has&&s===activeSlot&&an.st!=='idle';o.led.emissive.set(o.has?(on?0xff7a1a:0x1f8f3a):0x000000);o.led.emissiveIntensity=on?1.5:.7;o.g.scale.setScalar(on?1.05:1)});
  const q=fil.s>=0?slotPal[fil.s]:null;ledM.emissive.set(q!=null&&fil.f>.5?PAL[q].h:'#ffffff');
  strandMesh.visible=strand>0&&q!=null;if(strandMesh.visible){strandMesh.scale.z=strand*34;strandM.color.set(PAL[q].h)}
- th.visible=shell.visible||view==='anim'||view==='done';
- updDyn();audioUpd(dt);if(!shell.visible)tg.z=bz+H/2;
+ th.visible=view!=='gallery'&&(shell.visible||view==='anim'||view==='done');
+ updDyn();audioUpd(dt);if(!shell.visible&&view!=='gallery')tg.z=bz+H/2;
+ if(view==='gallery'){const gi=galItems.findIndex(x=>x.id===galSel);tg.x+=((gi<0?0:galX(gi))-tg.x)*Math.min(1,dt*6);galG.children.forEach(g=>{if(g.userData.spin)g.userData.spin.rotation.z+=dt*.4})}
  scrAcc+=dt;if(scrAcc>.25){scrAcc=0;drawScreen()}}
 
 // ---------- görünüm ----------
 function setView(v){if((v==='paths'||v==='anim')&&!sl)doSlice();
  if(v!=='anim'&&v!=='done'&&an.st!=='idle'){an.play=false;an.st='idle';strand=0;thT=PARK.slice();bzT=REST;$('#play').textContent='Başlat'}
- view=v;mesh.visible=v==='model'||v==='done';
+ const was=view;view=v;mesh.visible=v==='model'||v==='done';
+ const gv=v==='gallery';bedG.visible=!gv;galG.visible=gv;$('#gprev').hidden=$('#gnext').hidden=!gv;$('#savew').hidden=v!=='done';applyShell();
+ if(gv&&was!=='gallery'){camSave={az,el,D};az=-Math.PI/2;el=.3;D=430;tg.set(0,0,45)}
+ if(!gv&&was==='gallery'&&camSave){az=camSave.az;el=camSave.el;D=shell.visible?980:300;tg.set(0,0,shell.visible?240:bz+H/2)}
+ if(gv)refreshGal();
  if(sl){sl.lines.visible=v==='paths'||v==='anim';sl.pts.visible=sl.lines.visible&&$('#mk').checked}
  refreshMesh(v==='done');
  if(v==='paths')layerUpd();if(v==='anim'){animReset();hud('Hazır · Yazdır sekmesinden başlat')}
  if(v==='model')hud('');bandUpd();$$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='done'?'anim':v)))}
 $$('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
-$('#shb').onclick=e=>{shell.visible=!shell.visible;e.target.classList.toggle('on',shell.visible);D=shell.visible?980:300;tg.z=shell.visible?240:bz+H/2};
+$('#shb').onclick=e=>{shellUser=!shellUser;e.target.classList.toggle('on',shellUser);applyShell();if(view!=='gallery'){D=shellUser?980:300;tg.z=shellUser?240:bz+H/2}};
 
 // ---------- arayüz ----------
 $$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t))});
@@ -518,10 +552,128 @@ $('#smp').onclick=sample;
 // hız kaydırıcısı logaritmik: 2 – 4000 mm/sn
 function spdUpd(){const v=Math.round(2*Math.pow(2000,+$('#spr').value/100));$('#spd').value=v;$('#spv').textContent=v}
 $('#spr').oninput=spdUpd;spdUpd();
-$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await f.arrayBuffer(),r=f.name.toLowerCase().endsWith('.obj')?parseOBJ(new TextDecoder().decode(b)):parseSTL(b);load(r.p,r.rgb);hud(f.name+' · '+n+' üçgen')}catch(er){hud('Dosya okunamadı: '+er.message)}};
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await f.arrayBuffer(),r=f.name.toLowerCase().endsWith('.obj')?parseOBJ(new TextDecoder().decode(b)):parseSTL(b);load(r.p,r.rgb);curName=f.name.replace(/\.[^.]+$/,'');hud(f.name+' · '+n+' üçgen')}catch(er){hud('Dosya okunamadı: '+er.message)}};
 $('#xo').onclick=()=>{let s='# OBJ, tepe renkleri: v x y z r g b\n';for(let i=0;i<n;i++){const r=PAL[tc[i]].c;for(let k=0;k<3;k++)s+=`v ${pos[i*9+k*3].toFixed(3)} ${pos[i*9+k*3+1].toFixed(3)} ${pos[i*9+k*3+2].toFixed(3)} ${(r[0]/255).toFixed(3)} ${(r[1]/255).toFixed(3)} ${(r[2]/255).toFixed(3)}\n`}for(let i=0;i<n;i++)s+=`f ${i*3+1} ${i*3+2} ${i*3+3}\n`;$('#out').value=s};
 $('#xj').onclick=()=>$('#out').value=JSON.stringify({palet:PAL.map(p=>({ad:p.n,hex:p.h})),ucgenRenkleri:Array.from(tc)});
 $('#xc').onclick=()=>{$('#out').select();document.execCommand('copy')};
+
+// ---------- Thingiverse ----------
+const TV={api:'https://api.thingiverse.com',tok:'',px:'',files:[],q:'',page:1};
+try{TV.tok=localStorage.getItem('mc16-tvtok')||'';TV.px=localStorage.getItem('mc16-tvpx')||''}catch(e){}
+$('#tvtok').value=TV.tok;$('#tvpx').value=TV.px;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImg=u=>/^https?:\/\//.test(u||'')?u:'';
+const gotoTab=t=>$('#tabs button[data-t="'+t+'"]').click();
+const tvMsg=(t,err)=>$$('.tvm').forEach(e=>{e.textContent=t;e.style.color=err?'var(--acc)':''});
+const tvFetch=u=>fetch(TV.px?TV.px+encodeURIComponent(u):u);
+function tvLink(path,q){const u=new URL(TV.api+path);for(const k in(q||{}))u.searchParams.set(k,q[k]);u.searchParams.set('access_token',TV.tok);return u.toString()}
+async function tvGet(path,q){if(!TV.tok)throw Error('önce App Token girin');const r=await tvFetch(tvLink(path,q));
+ if(r.status===401||r.status===403)throw Error('token geçersiz (HTTP '+r.status+')');if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+$('#tvsave').onclick=()=>{TV.tok=$('#tvtok').value.trim();TV.px=$('#tvpx').value.trim();
+ try{localStorage.setItem('mc16-tvtok',TV.tok);localStorage.setItem('mc16-tvpx',TV.px)}catch(e){}tvMsg('Kaydedildi')};
+$('#tvpx').onchange=()=>{TV.px=$('#tvpx').value.trim();try{localStorage.setItem('mc16-tvpx',TV.px)}catch(e){}};
+async function tvSearch(reset){try{if(reset){TV.page=1;$('#tvres').innerHTML=''}tvMsg('Yükleniyor…');
+ const d=TV.q?await tvGet('/search/'+encodeURIComponent(TV.q),{type:'things',per_page:12,page:TV.page}):await tvGet('/popular',{per_page:12,page:TV.page});
+ const list=Array.isArray(d)?d:(d.hits||[]);const old=$('#tvmore');if(old)old.remove();
+ $('#tvres').insertAdjacentHTML('beforeend',list.map(t=>`<div class="gi"><img src="${esc(safeImg(t.thumbnail))}" alt="" loading="lazy"><div><b>${esc(t.name)}</b><div class="mut">${esc(t.creator&&t.creator.name)}</div><div class="row"><button data-tf="${+t.id}" data-nm="${esc(t.name)}">Dosyalar</button></div></div></div>`).join('')+(list.length>=12?'<button id="tvmore" style="margin:10px 0">Daha fazla</button>':''));
+ tvMsg(list.length||TV.page>1?'':'Sonuç bulunamadı')}catch(er){tvMsg('Hata: '+er.message+(er instanceof TypeError?' (ağ veya CORS engeli; Gelişmiş bölümünden proxy girin)':''),1)}}
+$('#tvgo').onclick=()=>{TV.q=$('#tvq').value.trim();tvSearch(true)};
+$('#tvpop').onclick=()=>{TV.q='';tvSearch(true)};
+$('#tvq').onkeydown=e=>{if(e.key==='Enter')$('#tvgo').click()};
+$('#tvres').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tvmore'){TV.page++;tvSearch(false)}else if(b.dataset.tf)tvFiles(b.dataset.tf,b.dataset.nm)};
+$('#tvget').onclick=()=>{const m=$('#tvid').value.match(/thing:(\d+)|(\d{3,})/);if(!m)return tvMsg('Geçerli bir Thingiverse bağlantısı veya numarası girin',1);tvFiles(m[1]||m[2],'Thing '+(m[1]||m[2]))};
+async function tvFiles(id,name){try{tvMsg('Dosyalar alınıyor…');const d=await tvGet('/things/'+id+'/files');TV.files=Array.isArray(d)?d:[];
+ const ok=f=>/\.(stl|obj)$/i.test(f.name||'');
+ $('#tvfiles').innerHTML='<h3>'+esc(name)+'</h3><a class="mut" href="https://www.thingiverse.com/thing:'+(+id)+'" target="_blank" rel="noopener">Thingiverse sayfasını aç</a>'+
+  (TV.files.length?TV.files.map((f,i)=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(f.name)}</b> <span class="mut">${((f.size||0)/1048576).toFixed(1)} MB</span><div class="row">${ok(f)?`<button class="on" data-fi="${i}" data-go="1">Yazıcıya gönder</button><button data-fi="${i}">Boyamak için aç</button>`:'<span class="mut">Desteklenmiyor (yalnızca STL/OBJ)</span>'}</div></div>`).join(''):'<p class="mut">Bu modelde dosya yok.</p>');
+ tvMsg('');$('#tvfiles').scrollIntoView({block:'nearest'})}catch(er){tvMsg('Hata: '+er.message+(er instanceof TypeError?' (ağ veya CORS engeli)':''),1)}}
+$('#tvfiles').onclick=e=>{const b=e.target.closest('button[data-fi]');if(b)tvUse(TV.files[+b.dataset.fi],!!b.dataset.go,b)};
+function loadBuf(buf,name){curName=name.replace(/\.[^.]+$/,'');const r=/\.obj$/i.test(name)?parseOBJ(new TextDecoder().decode(buf)):parseSTL(buf);load(r.p,r.rgb);hud(name+' · '+n+' üçgen')}
+async function tvUse(f,go,btn){btn.disabled=true;tvMsg(f.name+' indiriliyor…');
+ try{const u=new URL(f.download_url||(TV.api+'/files/'+f.id+'/download'));u.searchParams.set('access_token',TV.tok);
+  const r=await tvFetch(u.toString());if(!r.ok)throw Error('HTTP '+r.status);
+  loadBuf(await r.arrayBuffer(),f.name);
+  if(go){gotoTab('pr');hud('Dilimleniyor…');tvMsg(f.name+' dilimleniyor · '+n+' üçgen');setTimeout(()=>{$('#play').click();tvMsg(f.name+' yazıcıya gönderildi')},80)}
+  else{gotoTab('paint');tvMsg(f.name+' açıldı · boyayıp Yazdır sekmesinden başlatın')}}
+ catch(er){tvMsg('İndirilemedi: '+er.message+'. Tarayıcı engeli (CORS) olabilir: Gelişmiş bölümüne proxy girin veya dosyayı Thingiverse sayfasından indirip Boya sekmesinden seçin.',1)}
+ btn.disabled=false}
+
+// ---------- anahtarsız: site bağlantıları, dosya seç/sürükle, doğrudan bağlantı ----------
+const SITES=[['Printables','https://www.printables.com/search/models?q='],['Thingiverse','https://www.thingiverse.com/search?q=','&type=things'],['MakerWorld','https://makerworld.com/en/search/models?keyword='],['Thangs','https://thangs.com/search/'],['Cults','https://cults3d.com/en/search?q='],['Yeggi','https://www.yeggi.com/q/']];
+function siteLinks(){const q=encodeURIComponent($('#mbq').value.trim());$('#mbsites').innerHTML=SITES.map(s=>`<a class="lnk" href="${s[1]+q+(s[2]||'')}" target="_blank" rel="noopener">${s[0]}</a>`).join('')}
+$('#mbq').oninput=siteLinks;siteLinks();
+function takeBuf(buf,name){try{loadBuf(buf,name)}catch(er){return tvMsg('Dosya okunamadı: '+er.message,1)}
+ if($('#auto').checked){gotoTab('pr');hud('Dilimleniyor…');tvMsg(name+' dilimleniyor · '+n+' üçgen');setTimeout(()=>{$('#play').click();tvMsg(name+' yazıcıya gönderildi')},80)}
+ else{gotoTab('paint');tvMsg(name+' açıldı · boyayıp Yazdır sekmesinden başlatın')}}
+async function takeFile(f){if(!f)return;if(!/\.(stl|obj)$/i.test(f.name))return tvMsg('Yalnızca STL veya OBJ dosyası seçin',1);takeBuf(await f.arrayBuffer(),f.name)}
+$('#mbfile').onchange=e=>{takeFile(e.target.files[0]);e.target.value=''};
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'&&e.dataTransfer.files[0])takeFile(e.dataTransfer.files[0])}));
+$('#mbu').onclick=async()=>{let u=$('#mbur').value.trim();if(!/^https?:\/\//.test(u))return tvMsg('http(s) bağlantısı girin',1);
+ u=u.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\//,'https://raw.githubusercontent.com/$1/');
+ const nm=decodeURIComponent(u.split('?')[0].split('/').pop()||'model.stl');tvMsg('İndiriliyor…');
+ try{const r=await tvFetch(u);if(!r.ok)throw Error('HTTP '+r.status);takeBuf(await r.arrayBuffer(),nm)}
+ catch(er){tvMsg('İndirilemedi: '+er.message+'. Site doğrudan indirmeye izin vermiyor olabilir; dosyayı indirip yukarıdan seçin.',1)}};
+
+// ---------- galeri: kayıt (IndexedDB) + 3D galeri ----------
+let curName='Örnek model',shellUser=true,camSave=null,galItems=[],galSel=null;const GS=140;
+function applyShell(){shell.visible=shellUser&&view!=='gallery'}
+const DB={db:null,open(){return new Promise((res,rej)=>{if(DB.db)return res(DB.db);if(!window.indexedDB)return rej(Error('IndexedDB yok'));
+  const r=indexedDB.open('mc16',1);r.onupgradeneeded=()=>r.result.createObjectStore('prints',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{DB.db=r.result;res(DB.db)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(Error('engellendi'))})},
+ async tx(mode,fn){const d=await DB.open();return new Promise((res,rej)=>{const t=d.transaction('prints',mode),q=fn(t.objectStore('prints'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error||Error('kayıt hatası'))})}};
+const store={mem:[],nid:1,fail:false,
+ async ready(){if(!store.fail)try{await DB.open()}catch(e){store.fail=true}return !store.fail},
+ async add(r){if(await store.ready())return DB.tx('readwrite',s=>s.add(r)).then(id=>{r.id=id;return r});r.id=store.nid++;store.mem.push(r);return r},
+ async all(){return await store.ready()?DB.tx('readonly',s=>s.getAll()):store.mem.slice()},
+ async put(r){if(await store.ready())return DB.tx('readwrite',s=>s.put(r));const i=store.mem.findIndex(x=>x.id===r.id);if(i>=0)store.mem[i]=r},
+ async del(id){if(await store.ready())return DB.tx('readwrite',s=>s.delete(id));store.mem=store.mem.filter(x=>x.id!==id)}};
+const galG=new THREE.Group();sc.add(galG);galG.visible=false;const floorM=M(0xcbc8c1,.95,0);
+const galX=i=>(i-(galItems.length-1)/2)*GS;
+function nameTag(t){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='rgba(20,22,26,.85)';g.fillRect(0,8,512,80);g.fillStyle='#fff';g.font='700 40px "Familjen Grotesk",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.length>22?t.slice(0,21)+'…':t,256,49);
+ const s=new THREE.Sprite(T(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})));s.scale.set(90,17,1);s.renderOrder=5;return s}
+function clearGal(){while(galG.children.length){const o=galG.children.pop();o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material.userData.tmp){if(m.material.map)m.material.map.dispose();m.material.dispose()}})}}
+function buildGal(){clearGal();bx(galG,Math.max(galItems.length,1)*GS+500,420,2,0,0,-1,floorM);
+ galItems.forEach((r,i)=>{const ig=new THREE.Group();ig.position.x=galX(i);ig.userData.id=r.id;galG.add(ig);
+  cy(ig,52,30,0,0,15,mAluB,'z',40);cy(ig,56,4,0,0,2,mDark,'z',40);
+  const spin=new THREE.Group();spin.position.z=30;ig.add(spin);ig.userData.spin=spin;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(r.pos,3));
+  const ca=new Float32Array(r.pos.length);for(let t=0;t<r.fin.length;t++){const c=hex2rgb(r.pal[r.fin[t]].h);for(let k=0;k<3;k++){ca[t*9+k*3]=c[0]/255;ca[t*9+k*3+1]=c[1]/255;ca[t*9+k*3+2]=c[2]/255}}
+  g.setAttribute('color',new THREE.BufferAttribute(ca,3));g.computeVertexNormals();
+  spin.add(new THREE.Mesh(g,T(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}))));
+  let h=0;for(let k=2;k<r.pos.length;k+=3)h=Math.max(h,r.pos[k]);
+  const s=nameTag(r.name);s.position.set(0,0,30+h+18);ig.add(s)})}
+function selGal(id){galSel=id;$$('#glist .gi').forEach(e=>e.classList.toggle('f',+e.dataset.id===id));const r=galItems.find(x=>x.id===id);if(r&&view==='gallery')hud(r.name)}
+const gstep=d=>{if(!galItems.length)return;let i=galItems.findIndex(x=>x.id===galSel);i=i<0?0:(i+d+galItems.length)%galItems.length;selGal(galItems[i].id)};
+$('#gprev').onclick=()=>gstep(-1);$('#gnext').onclick=()=>gstep(1);$('#gopen').onclick=()=>setView('gallery');
+function pickGal(e){const r=cv.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),cam);
+ const h=rc.intersectObjects(galG.children,true)[0];if(!h)return;let o=h.object;while(o&&o.userData.id==null)o=o.parent;if(o)selGal(o.userData.id)}
+async function refreshGal(){try{galItems=(await store.all()).sort((a,b)=>b.t-a.t)}catch(er){galItems=[];hud('Galeri okunamadı: '+er.message)}
+ if(view==='gallery'&&!galItems.some(x=>x.id===galSel))galSel=galItems.length?galItems[0].id:null;
+ $('#gcount').textContent=galItems.length?galItems.length+' baskı':'';
+ $('#gnote').hidden=!!galItems.length&&!store.fail;$('#gnote').textContent=store.fail?'Bu ortamda kalıcı depolama yok; kayıtlar yalnızca bu oturumda tutulur.':'Tamamlanan baskıları Yazdır sekmesinden kaydedin. Kayıtlar bu tarayıcıda saklanır.';
+ $('#glist').innerHTML=galItems.map(r=>`<div class="gi${r.id===galSel?' f':''}" data-id="${r.id}"><img src="${r.thumb||''}" alt="" data-a="sel"><div><input value="${esc(r.name)}" maxlength="40" data-a="ren" aria-label="Ad"><div class="mut">${new Date(r.t).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})} · ${r.info.L} katman · ${r.info.ch} değişim · ${fmt(r.info.time)}</div><div class="row"><button data-a="load">Düzenle</button><button data-a="del">Sil</button></div></div></div>`).join('');
+ if(view==='gallery'){buildGal();const r=galItems.find(x=>x.id===galSel);hud(r?r.name:'Galeri boş · Yazdır sekmesinden baskıyı kaydedin')}}
+$('#glist').onclick=async e=>{const t=e.target.closest('[data-a]');if(!t)return;const id=+t.closest('.gi').dataset.id,a=t.dataset.a,r=galItems.find(x=>x.id===id);if(!r)return;
+ if(a==='sel')selGal(id);else if(a==='load')loadPrint(r);
+ else if(a==='del'){if(!t.dataset.arm){t.dataset.arm=1;t.textContent='Silinsin mi?';setTimeout(()=>{t.dataset.arm='';t.textContent='Sil'},3000);return}
+  try{await store.del(id)}catch(er){return hud('Silinemedi: '+er.message)}if(galSel===id)galSel=null;refreshGal()}};
+$('#glist').onchange=async e=>{const t=e.target;if(t.dataset.a!=='ren')return;const id=+t.closest('.gi').dataset.id,r=galItems.find(x=>x.id===id);if(!r)return;
+ r.name=t.value.trim().slice(0,40)||r.name;t.value=r.name;try{await store.put(r)}catch(er){return hud('Kaydedilemedi: '+er.message)}if(view==='gallery')buildGal()};
+$('#tabs button[data-t="gal"]').addEventListener('click',refreshGal);
+function thumb(){try{const gs=new THREE.Scene();gs.add(new THREE.HemisphereLight(0xffffff,0x707070,.9));const d=new THREE.DirectionalLight(0xffffff,.7);d.position.set(120,-200,420);gs.add(d);
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}));gs.add(m);
+ const c=new THREE.PerspectiveCamera(35,1,1,3000),k=Math.max(110,H)*1.9;c.up.set(0,0,1);c.position.set(k*.75,-k*.9,H*.5+k*.45);c.lookAt(0,0,H/2);
+ const w=cv.width,h=cv.height;R.setSize(256,256,false);R.setClearColor(bgc);R.render(gs,c);const u=R.domElement.toDataURL('image/jpeg',.82);R.setSize(w,h,false);m.material.dispose();return u}catch(e){return''}}
+function makeRecord(){const used=new Map(),list=[],li=g=>{let k=used.get(g);if(k==null){k=list.length;used.set(g,k);list.push({n:PAL[g].n,h:PAL[g].h})}return k};
+ const t=new Uint16Array(n),f=new Uint16Array(n);for(let i=0;i<n;i++){t[i]=li(tc[i]);f[i]=li(slotPal[slotOf[tc[i]]])}
+ return{t:Date.now(),thumb:thumb(),pos:pos.slice(),tc:t,fin:f,pal:list,info:{L:sl.L,ch:sl.chg.length,time:sl.time,waste:sl.waste,N}}}
+$('#psave').onclick=async()=>{if(!sl||an.st!=='done'||view!=='done')return;const b=$('#psave');b.disabled=true;
+ try{const rec=makeRecord();rec.name=($('#pname').value.trim()||curName).slice(0,40);await store.add(rec);
+  $('#savew').hidden=true;await refreshGal();selGal(rec.id);beep([660,880],.12);hud('"'+rec.name+'" galeriye kaydedildi');gotoTab('gal')}
+ catch(er){hud('Kaydedilemedi: '+(er&&er.message||er))}
+ b.disabled=false};
+function loadPrint(r){const map=r.pal.map(c=>{let i=PAL.findIndex(p=>p.h.toLowerCase()===c.h.toLowerCase());if(i<0){PAL.push({n:c.n,h:c.h,c:hex2rgb(c.h)});i=PAL.length-1}return i});
+ load(r.pos.slice(),null);curName=r.name;for(let i=0;i<n;i++)tc[i]=map[r.tc[i]];changed();palUI();gotoTab('paint');hud(r.name+' · düzenlemek için açıldı')}
+refreshGal();
 
 // ---------- kamera ve boyama ----------
 const cv=$('#cv'),ptr=new Map(),rc=new THREE.Raycaster();let painting=false,moved=0,pd=0;
@@ -533,7 +685,7 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
  if(ptr.size===2){const d=pdist();D=Math.max(60,Math.min(1500,D*pd/d));pd=d;return}
  if(painting){const h=pick(e);if(h)brushAt(h.point);return}
  az-=dx*.008;el=Math.max(-.2,Math.min(1.5,el+dy*.008))});
-cv.addEventListener('pointerup',e=>{if(ptr.size===1&&moved<6&&!painting&&view==='model'&&(tool==='face'||tool==='region')){const h=pick(e);if(h){tool==='face'?paint(h.faceIndex,cur):region(h.faceIndex);dirty()}}
+cv.addEventListener('pointerup',e=>{if(view==='gallery'&&ptr.size===1&&moved<6)pickGal(e);if(ptr.size===1&&moved<6&&!painting&&view==='model'&&(tool==='face'||tool==='region')){const h=pick(e);if(h){tool==='face'?paint(h.faceIndex,cur):region(h.faceIndex);dirty()}}
  if(painting){painting=false;dirty()}ptr.delete(e.pointerId)});
 cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
 cv.addEventListener('wheel',e=>{e.preventDefault();D=Math.max(60,Math.min(1500,D*(1+e.deltaY*.001)))},{passive:false});
