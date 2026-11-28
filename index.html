@@ -86,6 +86,7 @@ textarea{width:100%;height:70px;font-size:11px}
 <section class="sec" id="t-sl">
 <h3>Dilimleme</h3>
 <div class="row"><label>Katman <select id="lh"><option>0.2</option><option selected>0.3</option><option>0.4</option></select> mm</label><button id="go">Dilimle</button></div>
+<div class="row"><label>Duvar <select id="nw"><option>1</option><option selected>2</option><option>3</option></select></label><label>Dolgu % <input id="inf" class="num" type="number" min="5" max="100" value="15"></label></div>
 <div class="row"><input type="range" id="ls" min="1" max="1" value="1"></div>
 <div class="mut" id="ll"></div>
 <div class="row"><label><input type="checkbox" id="mk" checked> Renk değişim noktaları</label></div>
@@ -368,20 +369,105 @@ function chain(segs,hp){const key=(x,y)=>Math.round(x*500)+'_'+Math.round(y*500)
   while(i>=0){used[i]=1;left--;const s=segs[i],o=f?[s[2],s[3],s[0],s[1]]:[s[0],s[1],s[2],s[3]];out.push(o);cx=o[2];cy=o[3];
    const k=key(cx,cy);i=-1;for(const j of mp.get(k)||[])if(!used[j]){i=j;f=key(segs[j][0],segs[j][1])===k?0:1;break}}}
  return out}
+// ---- gerçekçi dilimleme: duvarlar, seyrek dolgu, üst/alt kapanma katmanları ----
+const area=p=>{let a=0;const n=p.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;a+=p[i*2]*p[j*2+1]-p[j*2]*p[i*2+1]}return a/2};
+// yönlü kesit parçalarını (malzeme solda) kapalı konturlara bağlar
+function buildLoops(segs){const key=(x,y)=>Math.round(x*200)+'_'+Math.round(y*200),st=new Map();
+ segs.forEach((g,i)=>{const k=key(g[0],g[1]);let a=st.get(k);if(!a)st.set(k,a=[]);a.push(i)});
+ const used=new Uint8Array(segs.length),out=[];
+ for(let a=0;a<segs.length;a++){if(used[a])continue;const p=[],s=[];let i=a,closed=false;const sk=key(segs[a][0],segs[a][1]);
+  while(i>=0&&!used[i]){used[i]=1;const g=segs[i];p.push(g[0],g[1]);s.push(g[4]);const ek=key(g[2],g[3]);
+   if(ek===sk){closed=true;break}
+   let nx=-1;const c=st.get(ek);if(c)for(const j of c)if(!used[j]){nx=j;break}
+   if(nx<0){p.push(g[2],g[3]);break}i=nx}
+  if(p.length>=(closed?6:4))out.push({p,s,closed})}
+ return out}
+// çok yakın tepe noktalarını birleştirir (gürültüyü ve parça sayısını azaltır)
+function simp(l,md){const n=l.p.length/2;if(n<8)return l;const P=[l.p[0],l.p[1]],S=[l.s[0]];let lx=l.p[0],ly=l.p[1];
+ for(let i=1;i<n;i++){const x=l.p[i*2],y=l.p[i*2+1];if((x-lx)**2+(y-ly)**2>=md*md){P.push(x,y);S.push(l.s[i]);lx=x;ly=y}}
+ return P.length<6?l:{p:P,s:S,closed:true}}
+function rev(l){const n=l.p.length/2,P=[],S=[];for(let i=0;i<n;i++){P.push(l.p[(n-1-i)*2],l.p[(n-1-i)*2+1]);S.push(l.s[(2*n-2-i)%n])}return{p:P,s:S,closed:true}}
+// konturu içeri (malzeme tarafına) d kadar öteler
+function offs(p,d){const n=p.length/2,o=new Array(n*2);
+ for(let i=0;i<n;i++){const a=(i+n-1)%n,b=(i+1)%n;
+  let ex=p[i*2]-p[a*2],ey=p[i*2+1]-p[a*2+1],fx=p[b*2]-p[i*2],fy=p[b*2+1]-p[i*2+1];
+  const le=Math.hypot(ex,ey)||1,lf=Math.hypot(fx,fy)||1;ex/=le;ey/=le;fx/=lf;fy/=lf;
+  let nx=-ey-fy,ny=ex+fx,m=1;const l=Math.hypot(nx,ny);
+  if(l<1e-6){nx=-ey;ny=ex}else{nx/=l;ny/=l;m=1/Math.max(nx*-ey+ny*ex,.5)}
+  o[i*2]=p[i*2]+nx*d*m;o[i*2+1]=p[i*2+1]+ny*d*m}
+ return o}
+const okOff=(p,o)=>{const a0=area(p),a1=area(o);return a0*a1>0&&Math.abs(a1)>=.05*Math.abs(a0)};
+const GC=.75,GO=-58,GN=Math.ceil(116/GC);
+// katmanın dolu bölgesini ızgaraya çizer (üst/alt kapanma tespiti için)
+function rast(loops){const M=new Uint8Array(GN*GN),rows=Array.from({length:GN},()=>[]);
+ for(const l of loops){if(!l.closed)continue;const p=l.p,n=p.length/2;
+  for(let i=0;i<n;i++){const j=(i+1)%n;let ax=p[i*2],ay=p[i*2+1],bx=p[j*2],by=p[j*2+1];if(ay===by)continue;if(ay>by){let t=ax;ax=bx;bx=t;t=ay;ay=by;by=t}
+   const j0=Math.max(0,Math.ceil((ay-GO)/GC-.5)),j1=Math.min(GN-1,Math.ceil((by-GO)/GC-.5)-1);
+   for(let r=j0;r<=j1;r++)rows[r].push(ax+(bx-ax)*(GO+(r+.5)*GC-ay)/(by-ay))}}
+ for(let r=0;r<GN;r++){const xs=rows[r].sort((a,b)=>a-b);for(let q=0;q+1<xs.length;q+=2){const i0=Math.max(0,Math.ceil((xs[q]-GO)/GC-.5)),i1=Math.min(GN-1,Math.ceil((xs[q+1]-GO)/GC-.5)-1);for(let i=i0;i<=i1;i++)M[r*GN+i]=1}}
+ return M}
+// tarama çizgileri: ang açısında, sp aralıklı; her satır için [x0,y0,x1,y1] aralıkları
+function scanIv(polys,ang,sp){const c=Math.cos(ang),s=Math.sin(ang),rows=new Map();
+ for(const p of polys){const n=p.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;
+  let ax=p[i*2]*c+p[i*2+1]*s,ay=-p[i*2]*s+p[i*2+1]*c,bx=p[j*2]*c+p[j*2+1]*s,by=-p[j*2]*s+p[j*2+1]*c;
+  if(ay===by)continue;if(ay>by){let t=ax;ax=bx;bx=t;t=ay;ay=by;by=t}
+  const j0=Math.ceil(ay/sp-.5),j1=Math.ceil(by/sp-.5)-1;
+  for(let r=j0;r<=j1;r++){const y=(r+.5)*sp;let a=rows.get(r);if(!a)rows.set(r,a=[]);a.push(ax+(bx-ax)*(y-ay)/(by-ay))}}}
+ return[...rows.keys()].sort((a,b)=>a-b).map(r=>{const xs=rows.get(r).sort((a,b)=>a-b),y=(r+.5)*sp,out=[];
+  for(let q=0;q+1<xs.length;q+=2){const x0=xs[q],x1=xs[q+1];if(x1-x0<.3)continue;out.push([x0*c-y*s,x0*s+y*c,x1*c-y*s,x1*s+y*c])}return out})}
+function clipRuns(iv,test){const dx=iv[2]-iv[0],dy=iv[3]-iv[1],L=Math.hypot(dx,dy),m=Math.max(1,Math.ceil(L/.4)),out=[];let a=-1;
+ for(let u=0;u<=m;u++){const ok=u<m&&test(iv[0]+dx*(u+.5)/m,iv[1]+dy*(u+.5)/m);
+  if(ok&&a<0)a=u;else if(!ok&&a>=0){if((u-a)*L/m>=.3)out.push([iv[0]+dx*a/m,iv[1]+dy*a/m,iv[0]+dx*u/m,iv[1]+dy*u/m]);a=-1}}
+ return out}
+// dolgu çizgilerini gidiş-geliş (zikzak) sırasıyla üretir
+function genInfill(rows,test,add){let flip=false;
+ for(const row of rows){let rs=[];for(const iv of row)for(const r of clipRuns(iv,test))rs.push(r);if(!rs.length)continue;
+  if(flip){rs.reverse();rs=rs.map(r=>[r[2],r[3],r[0],r[1]])}flip=!flip;rs.forEach(add)}}
+const CG=58;
+function fillCg(cg){const q=[];for(let i=0;i<cg.length;i++)if(cg[i]>=0)q.push(i);
+ for(let h=0;h<q.length;h++){const i=q[h],x=i%CG,y=(i/CG)|0,v=cg[i];
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(a<0||b<0||a>=CG||b>=CG)continue;const j=b*CG+a;if(cg[j]<0){cg[j]=v;q.push(j)}}}}
+const cgi=(x,y)=>Math.max(0,Math.min(CG-1,Math.floor((y+58)/2)))*CG+Math.max(0,Math.min(CG-1,Math.floor((x+58)/2)));
 function doSlice(){
- const lh=+$('#lh').value,L=Math.ceil(H/lh);assignSlots();const PP=[],SS=[],LE=[],chg=[],len=new Array(N).fill(0);let last=-1,hp=PARK.slice();
+ const lh=+$('#lh').value,L=Math.ceil(H/lh);assignSlots();hid.clear();
+ const W=.45,nW=Math.max(1,Math.min(4,+$('#nw').value||2)),dens=Math.max(5,Math.min(100,+$('#inf').value||15))/100,sps=2*W/dens,T=Math.max(3,Math.ceil(1.2/lh));
+ const PP=[],SS=[],LE=[],chg=[],len=new Array(N).fill(0);let last=-1,hp=PARK.slice();
+ // 1) her katmanın kesitini bul, konturlara bağla, doluluk haritasını çıkar
  const bk=Array.from({length:L},()=>[]);for(let i=0;i<n;i++){const a=Math.max(0,Math.ceil(zmn[i]/lh-.5)),b=Math.min(L-1,Math.floor(zmx[i]/lh-.5));for(let k=a;k<=b;k++)bk[k].push(i)}
- for(let k=0;k<L;k++){const z=(k+.5)*lh,g=new Map();let cx=0,cy=0,m=0;const all=[];
+ const lay=[],masks=[];
+ for(let k=0;k<L;k++){const z=(k+.5)*lh,segs=[];
   for(const i of bk[k]){const o=i*9,pt=[];
    for(let e=0;e<3;e++){const a=o+e*3,b=o+(e+1)%3*3,za=pos[a+2]-z,zb=pos[b+2]-z;if((za<0)!==(zb<0)){const t=za/(za-zb);pt.push(pos[a]+(pos[b]-pos[a])*t,pos[a+1]+(pos[b+1]-pos[a+1])*t)}}
-   if(pt.length===4){const s=slotOf[tc[i]],sg=[pt[0],pt[1],pt[2],pt[3],s,0];cx+=pt[0];cy+=pt[1];m++;all.push(sg)}}
-  if(m){cx/=m;cy/=m}
-  for(const sg of all){sg[5]=Math.atan2((sg[1]+sg[3])/2-cy,(sg[0]+sg[2])/2-cx);if(!g.has(sg[4]))g.set(sg[4],[]);g.get(sg[4]).push(sg)}
-  const ord=[...g.keys()].sort((a,b)=>a-b);if(last>=0&&g.has(last)){ord.splice(ord.indexOf(last),1);ord.unshift(last)}
-  for(const s of ord){const arr=chain(g.get(s),hp);
+   if(pt.length===4){let x0=pt[0],y0=pt[1],x1=pt[2],y1=pt[3];const nx=nrm[i*3],ny=nrm[i*3+1];
+    if(nx*nx+ny*ny>1e-8&&((x1-x0)*(-ny)+(y1-y0)*nx)<0){let t=x0;x0=x1;x1=t;t=y0;y0=y1;y1=t}
+    segs.push([x0,y0,x1,y1,slotOf[tc[i]]])}}
+  let loops=buildLoops(segs).map(l=>l.closed?simp(l,.25):l);
+  let sa=0;for(const l of loops)if(l.closed)sa+=area(l.p);if(sa<0)loops=loops.map(l=>l.closed?rev(l):l);
+  lay.push(loops);masks.push(rast(loops))}
+ // 2) her katman için duvar + dolgu yollarını üret
+ for(let k=0;k<L;k++){const z=(k+.5)*lh,loops=lay[k],grp=new Map(),cg=new Int8Array(CG*CG).fill(-1),wl=new Array(N).fill(0),inner=[];
+  const G=s=>{let g=grp.get(s);if(!g){g={wi:[],wo:[],sp:[],so:[]};grp.set(s,g)}return g};
+  for(const l of loops){const n2=l.p.length/2;
+   if(!l.closed){for(let i=0;i+1<n2;i++){const s=l.s[i];G(s).wo.push([l.p[i*2],l.p[i*2+1],l.p[i*2+2],l.p[i*2+3],s]);wl[s]++}continue}
+   for(let w=0;w<nW;w++){let o=offs(l.p,W*(w+.5));if(!okOff(l.p,o)){if(w>0)break;o=l.p}
+    for(let i=0;i<n2;i++){const j=(i+1)%n2,s=l.s[i],sg=[o[i*2],o[i*2+1],o[j*2],o[j*2+1],s];
+     if(w===0){G(s).wo.push(sg);wl[s]+=Math.hypot(sg[2]-sg[0],sg[3]-sg[1]);cg[cgi((sg[0]+sg[2])/2,(sg[1]+sg[3])/2)]=s}else G(s).wi.push(sg)}}
+   const io=offs(l.p,W*nW);if(okOff(l.p,io))inner.push(io)}
+  if(inner.length){fillCg(cg);let dom=0;wl.forEach((v,s)=>{if(v>wl[dom])dom=s});
+   const sat=(x,y)=>{const v=cg[cgi(x,y)];return v>=0?v:dom};
+   // üst/alt kapanma: üstünde veya altında (T kat içinde) boşluk olan hücreler tam dolu basılır
+   const M=masks[k],S=new Uint8Array(M.length);let any=false;
+   if(dens>=1){S.fill(1);any=true}else for(let q=0;q<M.length;q++){if(!M[q])continue;let ok=1;
+    for(let d=1;d<=T&&ok;d++){if(!(k+d<L&&masks[k+d][q])||!(k-d>=0&&masks[k-d][q]))ok=0}
+    if(!ok){S[q]=1;any=true}}
+   const ix=(x,y)=>{const i=Math.floor((x-GO)/GC),j=Math.floor((y-GO)/GC);return i<0||j<0||i>=GN||j>=GN?-1:j*GN+i};
+   if(dens<1)for(const ang of[0,Math.PI/2])genInfill(scanIv(inner,ang,sps),(x,y)=>{const q=ix(x,y);return q<0||!S[q]},q=>G(sat((q[0]+q[2])/2,(q[1]+q[3])/2)).sp.push(q));
+   if(any)genInfill(scanIv(inner,k&1?Math.PI*.75:Math.PI*.25,W),(x,y)=>{const q=ix(x,y);return q>=0&&S[q]===1},q=>G(sat((q[0]+q[2])/2,(q[1]+q[3])/2)).so.push(q))}
+  const ord=[...grp.keys()].sort((a,b)=>a-b);if(last>=0&&grp.has(last)){ord.splice(ord.indexOf(last),1);ord.unshift(last)}
+  for(const s of ord){const g=grp.get(s);
    if(last!==s){if(last>=0)chg.push({i:SS.length,f:last,t:s,l:k});last=s}
-   for(const q of arr){PP.push(q[0],q[1],z,q[2],q[3],z);SS.push(s);len[s]+=Math.hypot(q[2]-q[0],q[3]-q[1])}
-   const e=arr[arr.length-1];hp=[e[2],e[3]]}
+   const push=q=>{PP.push(q[0],q[1],z,q[2],q[3],z);SS.push(s);len[s]+=Math.hypot(q[2]-q[0],q[3]-q[1]);hp=[q[2],q[3]]};
+   chain(g.wi,hp).forEach(push);chain(g.wo,hp).forEach(push);g.sp.forEach(push);g.so.forEach(push)}
   LE.push(SS.length)}
  const S=SS.length,pp=new Float32Array(PP),ss=Uint8Array.from(SS),col=new Float32Array(S*6);
  dropSlice();
@@ -389,16 +475,16 @@ function doSlice(){
  const lines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({vertexColors:true}));lines.frustumCulled=false;bedG.add(lines);
  const pg=new THREE.BufferGeometry(),pa=new Float32Array(chg.length*3);chg.forEach((c,j)=>{pa[j*3]=pp[c.i*6];pa[j*3+1]=pp[c.i*6+1];pa[j*3+2]=pp[c.i*6+2]});pg.setAttribute('position',new THREE.BufferAttribute(pa,3));
  const pts=new THREE.Points(pg,new THREE.PointsMaterial({size:7,sizeAttenuation:false,color:0xff7a45}));pts.frustumCulled=false;bedG.add(pts);
- const pv=+$('#pv').value,ct=+$('#ct').value,gr=len.map(l=>l*.45*lh*3*1.24e-3),waste=chg.length*pv*1.24e-3;
- const time=len.reduce((a,b)=>a+b,0)*3/150+chg.length*ct+L*1.5;
+ const pv=+$('#pv').value,ct=+$('#ct').value,gr=len.map(l=>l*.45*lh*1.24e-3),waste=chg.length*pv*1.24e-3;
+ const time=len.reduce((a,b)=>a+b,0)/80+chg.length*ct+L*1.5;
  sl={S,pp,ss,le:LE,chg,lines,pts,lg,col,L,len,gr,waste,time,lh,pv};
  recolor();$('#ls').max=L;$('#ls').value=L;showStats();renderSpools();chips();animReset()}
-function recolor(){if(!sl)return;const a=sl.col;for(let i=0;i<sl.S;i++){const s=sl.ss[i],c=slotCol(s),g=hid.has(s)?.88:0;
+function recolor(){if(!sl)return;const a=sl.col;for(let i=0;i<sl.S;i++){const s=sl.ss[i],c=slotCol(s),g=hid.has(s)&&view==='paths'?.88:0;
  for(let v=0;v<2;v++){a[i*6+v*3]=c[0]/255*(1-g)+bgc.r*g;a[i*6+v*3+1]=c[1]/255*(1-g)+bgc.g*g;a[i*6+v*3+2]=c[2]/255*(1-g)+bgc.b*g}}sl.lg.attributes.color.needsUpdate=true}
 const fmt=s=>{const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} sa ${m} dk`:`${Math.max(1,m)} dk`};
 function showStats(){let h='<table><tr><th>Renk</th><th>Yol</th><th>Filament</th></tr>';
  slotPal.forEach((q,s)=>{h+=`<tr><td><span class="dot" style="background:${PAL[q].h}"></span>T${s+1} ${PAL[q].n}</td><td>${(sl.len[s]/1000).toFixed(2)} m</td><td>${sl.gr[s].toFixed(1)} g</td></tr>`});
- h+=`</table><p>${sl.L} katman · ${sl.chg.length} renk değişimi<br>Atık filament: ${sl.waste.toFixed(1)} g (${(sl.chg.length*sl.pv/1000).toFixed(1)} cm³)<br>Değişim süresi: ${fmt(sl.chg.length*(+$('#ct').value))}<br>Tahmini baskı süresi: ${fmt(sl.time)}</p><p class="mut">Tahminler: 0,45 mm hat, dış duvar + dolgu çarpanı 3, 150 mm/sn.</p>`;$('#stats').innerHTML=h;layerUpd()}
+ h+=`</table><p>${sl.L} katman · ${sl.chg.length} renk değişimi<br>Atık filament: ${sl.waste.toFixed(1)} g (${(sl.chg.length*sl.pv/1000).toFixed(1)} cm³)<br>Değişim süresi: ${fmt(sl.chg.length*(+$('#ct').value))}<br>Tahmini baskı süresi: ${fmt(sl.time)}</p><p class="mut">Tahminler: 0,45 mm hat, gerçek duvar ve dolgu yolları, ortalama 80 mm/sn.</p>`;$('#stats').innerHTML=h;layerUpd()}
 function chips(){$('#chips').innerHTML=slotPal.map((q,s)=>`<button data-s="${s}" class="${hid.has(s)?'':'on'}"><span class="dot" style="background:${PAL[q].h}"></span>T${s+1}</button>`).join('');
  $$('#chips button').forEach(b=>b.onclick=()=>{const s=+b.dataset.s;hid.has(s)?hid.delete(s):hid.add(s);b.classList.toggle('on');recolor()})}
 function layerUpd(){if(!sl)return;const v=+$('#ls').value;$('#ll').textContent=`Katman ${v}/${sl.L} · z = ${(v*sl.lh).toFixed(1)} mm`;
@@ -530,6 +616,7 @@ function setView(v){if((v==='paths'||v==='anim')&&!sl)doSlice();
  if(gv&&was!=='gallery'){camSave={az,el,D};az=-Math.PI/2;el=.3;D=430;tg.set(0,0,45)}
  if(!gv&&was==='gallery'&&camSave){az=camSave.az;el=camSave.el;D=shell.visible?980:300;tg.set(0,0,shell.visible?240:bz+H/2)}
  if(gv)refreshGal();
+ if(sl)recolor();
  if(sl){sl.lines.visible=v==='paths'||v==='anim';sl.pts.visible=sl.lines.visible&&$('#mk').checked}
  refreshMesh(v==='done');
  if(v==='paths')layerUpd();if(v==='anim'){animReset();hud('Hazır · Yazdır sekmesinden başlat')}
@@ -542,6 +629,7 @@ $$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.cla
 $$('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));$('#brw').hidden=tool!=='brush';$('#layw').hidden=tool!=='layer';if(view!=='model')setView('model');bandUpd()});
 $$('[data-n]').forEach(b=>b.onclick=()=>{N=+b.dataset.n;$$('[data-n]').forEach(x=>x.classList.toggle('on',x===b));dropSlice();if(view!=='model')setView('model');assignSlots();if(fil.s>=N)fil={s:-1,f:0};renderSpools()});
 $('#go').onclick=()=>{doSlice();setView('paths')};
+['lh','nw','inf'].forEach(id=>$('#'+id).onchange=()=>{dropSlice();if(view!=='model')setView('model')});
 function palUI(){$('#pal').innerHTML=PAL.map((p,i)=>`<button class="sw${i===cur?' on':''}" data-c="${i}" title="${p.n}" style="background:${p.h}"></button>`).join('');$('#cn').textContent=PAL[cur].n;
  $$('.sw').forEach(b=>b.onclick=()=>{cur=+b.dataset.c;palUI()})}
 function setCustom(h){h=h.toLowerCase();if(!/^#[0-9a-f]{6}$/.test(h))return;$('#cc').value=h;$('#hx').value=h;const c=hex2rgb(h);$('#cr').value=c[0];$('#cg').value=c[1];$('#cb').value=c[2]}
